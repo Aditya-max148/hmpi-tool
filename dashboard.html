@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HMPI Dashboard — Groundwater Pollution</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    #map { height: 400px; width: 100%; border-radius: 1rem; }
+    .fade-in-up { animation: fadeInUp 0.8s ease-out both; }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0px); }
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 min-h-screen">
+
+<!-- ====== HEADER ====== -->
+<header class="bg-blue-700 text-white sticky top-0 z-50 shadow-md">
+  <div class="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
+    <a href="index.html" class="text-2xl font-bold">HMPI Tool</a>
+    <nav class="hidden md:flex space-x-6">
+      <a href="index.html" class="hover:text-yellow-300">Home</a>
+      <a href="upload.html" class="hover:text-yellow-300">Upload</a>
+      <a href="dashboard.html" class="hover:text-yellow-300 font-semibold underline">Dashboard</a>
+      <a href="map.html" class="hover:text-yellow-300">Map</a>
+      <a href="about.html" class="hover:text-yellow-300">About</a>
+    </nav>
+  </div>
+</header>
+
+<!-- ====== DASHBOARD SECTION ====== -->
+<section class="max-w-6xl mx-auto px-4 py-16 fade-in-up">
+  <h1 class="text-3xl font-bold text-blue-700 mb-6 text-center">HMPI Dashboard</h1>
+
+  <!-- ====== CSV UPLOAD ====== -->
+  <div class="flex flex-col items-center mb-8">
+    <input type="file" id="csvFile" accept=".csv" class="p-2 border rounded-lg mb-4">
+    <button id="computeBtn" class="bg-blue-700 text-white px-6 py-2 rounded-lg hover:bg-blue-800 transition mb-2">Compute HPI</button>
+    <button id="downloadPdfBtn" class="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 transition">Download PDF Report</button>
+  </div>
+
+  <!-- ====== RESULTS TABLE ====== -->
+  <div class="overflow-x-auto mb-8">
+    <table class="min-w-full bg-white rounded-xl shadow overflow-hidden">
+      <thead class="bg-blue-700 text-white">
+        <tr>
+          <th class="px-4 py-2">Sample ID</th>
+          <th class="px-4 py-2">Cd</th>
+          <th class="px-4 py-2">Pb</th>
+          <th class="px-4 py-2">Zn</th>
+          <th class="px-4 py-2">Cu</th>
+          <th class="px-4 py-2">HPI</th>
+          <th class="px-4 py-2">Category</th>
+        </tr>
+      </thead>
+      <tbody id="resultsBody"></tbody>
+    </table>
+  </div>
+
+  <!-- ====== CHARTS ====== -->
+  <div class="grid md:grid-cols-2 gap-8 mb-8">
+    <div class="bg-white p-6 rounded-xl shadow fade-in-up">
+      <h3 class="text-xl font-semibold text-blue-700 mb-4">HPI Categories</h3>
+      <canvas id="categoryChart"></canvas>
+    </div>
+    <div class="bg-white p-6 rounded-xl shadow fade-in-up">
+      <h3 class="text-xl font-semibold text-blue-700 mb-4">Metal Concentrations</h3>
+      <canvas id="metalChart"></canvas>
+    </div>
+  </div>
+
+  <!-- ====== MAP ====== -->
+  <div class="bg-white p-6 rounded-xl shadow fade-in-up">
+    <h3 class="text-xl font-semibold text-blue-700 mb-4">Contamination Map</h3>
+    <div id="map"></div>
+  </div>
+</section>
+
+<!-- ====== JS ====== -->
+<script>
+const limits = { Cd: 0.003, Pb: 0.01, Zn: 5, Cu: 0.05 };
+let computedData = [];
+const resultsBody = document.getElementById('resultsBody');
+const categoryChartCtx = document.getElementById('categoryChart').getContext('2d');
+const metalChartCtx = document.getElementById('metalChart').getContext('2d');
+let categoryChart, metalChart;
+
+// Leaflet map
+const map = L.map('map').setView([20.5937,78.9629],5);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{ attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+const markerGroup = L.layerGroup().addTo(map);
+function getMarkerColor(category){return category==='Safe'?'green':category==='Moderate'?'orange':'red';}
+
+// CSV Upload & HPI Computation
+document.getElementById('computeBtn').addEventListener('click', () => {
+  const fileInput = document.getElementById('csvFile');
+  if(!fileInput.files.length){alert('Please select a CSV file.'); return;}
+  const file = fileInput.files[0];
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const text = e.target.result;
+    const rows = text.trim().split('\n');
+    const header = rows[0].split(',').map(h=>h.trim());
+    const dataRows = rows.slice(1);
+    resultsBody.innerHTML='';
+    computedData=[];
+    markerGroup.clearLayers();
+
+    dataRows.forEach(row=>{
+      const values = row.split(',').map(v=>v.trim());
+      const sample = {};
+      header.forEach((h,i)=>{ sample[h]=isNaN(values[i])?values[i]:parseFloat(values[i]); });
+
+      // Compute HPI
+      let hpiSum=0,count=0;
+      for(let metal in limits){ if(sample[metal]!==undefined){hpiSum+=sample[metal]/limits[metal];count++;} }
+      const hpi=(hpiSum/count).toFixed(2);
+      const category = hpi<=1?'Safe':hpi<=2?'Moderate':'Critical';
+      sample.HPI = hpi;
+      sample.Category = category;
+      computedData.push(sample);
+
+      // Add table row
+      const tr = document.createElement('tr');
+      tr.className='text-center border-b';
+      tr.innerHTML=`
+        <td class="px-4 py-2">${sample.SampleID}</td>
+        <td class="px-4 py-2">${sample.Cd}</td>
+        <td class="px-4 py-2">${sample.Pb}</td>
+        <td class="px-4 py-2">${sample.Zn}</td>
+        <td class="px-4 py-2">${sample.Cu}</td>
+        <td class="px-4 py-2 font-bold">${hpi}</td>
+        <td class="px-4 py-2 ${category==='Safe'?'text-green-600':category==='Moderate'?'text-yellow-500':'text-red-600'} font-semibold">${category}</td>
+      `;
+      resultsBody.appendChild(tr);
+
+      // Plot marker if lat/lng provided
+      if(sample.Latitude && sample.Longitude){
+        const lat=parseFloat(sample.Latitude), lng=parseFloat(sample.Longitude);
+        const marker = L.circleMarker([lat,lng], { radius:8, fillColor:getMarkerColor(category), color:'#000', weight:1, opacity:1, fillOpacity:0.8 })
+          .bindPopup(`<strong>${sample.SampleID}</strong><br>HPI: ${hpi}<br>Category: ${category}`);
+        marker.addTo(markerGroup);
+      }
+    });
+
+    renderCharts();
+  };
+  reader.readAsText(file);
+});
+
+// Charts
+function renderCharts(){
+  const categoryCounts = computedData.reduce((acc,cur)=>{acc[cur.Category]=(acc[cur.Category]||0)+1;return acc;},{});
+  const labels = Object.keys(categoryCounts), values = Object.values(categoryCounts);
+  if(categoryChart) categoryChart.destroy();
+  categoryChart = new Chart(categoryChartCtx,{type:'pie',data:{labels, datasets:[{data:values, backgroundColor:['#22c55e','#facc15','#ef4444']}]}, options:{responsive:true, plugins:{legend:{position:'bottom'}}}});
+  
+  const metals=['Cd','Pb','Zn','Cu'];
+  const datasets = metals.map((m,i)=>({ label:m, data:computedData.map(d=>d[m]), backgroundColor:['#3b82f6','#10b981','#f472b6','#f59e0b'][i]}));
+  if(metalChart) metalChart.destroy();
+  metalChart = new Chart(metalChartCtx,{type:'bar', data:{labels:computedData.map(d=>d.SampleID), datasets}, options:{responsive:true, scales:{y:{beginAtZero:true}}}});
+}
+
+// PDF Download
+document.getElementById('downloadPdfBtn').addEventListener('click',()=>{
+  if(!computedData.length){alert('No data to export'); return;}
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  doc.setFontSize(16);
+  doc.text("HMPI Dashboard Report",14,20);
+  let y=30;
+  computedData.forEach(d=>{
+    doc.setFontSize(12);
+    doc.text(`SampleID: ${d.SampleID} | Cd: ${d.Cd} | Pb: ${d.Pb} | Zn: ${d.Zn} | Cu: ${d.Cu} | HPI: ${d.HPI} | Category: ${d.Category}`,14,y);
+    y+=10; if(y>280){doc.addPage();y=20;}
+  });
+  doc.save('HMPI_Dashboard_Report.pdf');
+});
+</script>
+
+</body>
+</html>

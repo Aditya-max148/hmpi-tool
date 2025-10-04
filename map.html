@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HMPI Map — Groundwater Contamination</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <style>
+    #map { height: 600px; width: 100%; border-radius: 1rem; }
+    .fade-in-up { animation: fadeInUp 0.8s ease-out both; }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 min-h-screen">
+
+<!-- ====== HEADER ====== -->
+<header class="bg-blue-700 text-white sticky top-0 z-50 shadow-md">
+  <div class="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
+    <a href="index.html" class="text-2xl font-bold">HMPI Tool</a>
+    <nav class="hidden md:flex space-x-6">
+      <a href="index.html" class="hover:text-yellow-300">Home</a>
+      <a href="upload.html" class="hover:text-yellow-300">Upload Data</a>
+      <a href="dashboard.html" class="hover:text-yellow-300">Dashboard</a>
+      <a href="map.html" class="hover:text-yellow-300 font-semibold underline">Map</a>
+      <a href="about.html" class="hover:text-yellow-300">About</a>
+    </nav>
+  </div>
+</header>
+
+<!-- ====== MAP SECTION ====== -->
+<section class="max-w-6xl mx-auto px-4 py-16 fade-in-up">
+  <h1 class="text-3xl font-bold text-blue-700 mb-6 text-center">Groundwater Contamination Map</h1>
+  <p class="text-gray-700 text-center mb-6">
+    View groundwater samples on the map. Marker colors indicate contamination category (Safe / Moderate / Critical).
+  </p>
+
+  <div id="map"></div>
+
+  <!-- ====== Sample Upload (Optional) ====== -->
+  <div class="mt-8 flex flex-col items-center">
+    <p class="text-gray-700 mb-2">Upload CSV with <strong>SampleID, Latitude, Longitude, HPI, Category</strong></p>
+    <input type="file" id="mapCsvFile" accept=".csv" class="p-2 border rounded-lg mb-4">
+    <button id="plotBtn" class="bg-blue-700 text-white px-6 py-2 rounded-lg hover:bg-blue-800 transition">Plot Samples</button>
+  </div>
+</section>
+
+<!-- ====== JS for Map ====== -->
+<script>
+  // Initialize the Leaflet map
+  const map = L.map('map').setView([20.5937, 78.9629], 5); // Centered on India
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+  const markerGroup = L.layerGroup().addTo(map);
+
+  function getMarkerColor(category) {
+    if(category==='Safe') return 'green';
+    if(category==='Moderate') return 'orange';
+    if(category==='Critical') return 'red';
+    return 'blue';
+  }
+
+  document.getElementById('plotBtn').addEventListener('click', () => {
+    const fileInput = document.getElementById('mapCsvFile');
+    if (!fileInput.files.length) { alert('Please select a CSV file.'); return; }
+
+    const file = fileInput.files[0];
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const text = e.target.result;
+      const rows = text.trim().split('\n');
+      const header = rows[0].split(',').map(h => h.trim());
+      const dataRows = rows.slice(1);
+
+      markerGroup.clearLayers();
+
+      dataRows.forEach(row => {
+        const values = row.split(',').map(v=>v.trim());
+        const sample = {};
+        header.forEach((h,i)=>{ sample[h]=values[i]; });
+
+        const lat = parseFloat(sample.Latitude);
+        const lng = parseFloat(sample.Longitude);
+        const category = sample.Category;
+
+        const marker = L.circleMarker([lat,lng], {
+          radius: 8,
+          fillColor: getMarkerColor(category),
+          color: '#000',
+          weight: 1,
+          opacity: 1,
+          fillOpacity: 0.8
+        }).bindPopup(`
+          <strong>${sample.SampleID}</strong><br>
+          HPI: ${sample.HPI}<br>
+          Category: ${category}
+        `);
+        marker.addTo(markerGroup);
+      });
+
+      alert('All samples plotted successfully!');
+    };
+    reader.readAsText(file);
+  });
+</script>
+
+</body>
+</html>
+

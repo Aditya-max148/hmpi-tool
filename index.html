@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>HMPI Tool — Heavy Metal Pollution Indices</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* ✨ Simple fade + slide animation */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in-up { animation: fadeInUp 0.8s ease-out both; }
+
+    /* Smooth Hero Image Floating Effect */
+    .float-y {
+      animation: floatY 4s ease-in-out infinite;
+    }
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-12px); }
+    }
+
+    /* Floating CTA Button */
+    .floating-btn {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 50;
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 text-gray-800">
+
+  <!-- ====== HEADER ====== -->
+  <header class="bg-blue-700 text-white sticky top-0 z-50 shadow-lg">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
+      <a href="index.html" class="text-2xl font-bold">HMPI Tool</a>
+      <nav id="navMenu" class="hidden md:flex space-x-6">
+        <a href="index.html" class="hover:text-yellow-300 font-semibold underline">Home</a>
+        <a href="upload.html" class="hover:text-yellow-300">Upload Data</a>
+        <a href="dashboard.html" class="hover:text-yellow-300">Dashboard</a>
+        <a href="map.html" class="hover:text-yellow-300">Map</a>
+        <a href="about.html" class="hover:text-yellow-300">About</a>
+      </nav>
+      <button id="menuBtn" class="md:hidden text-2xl focus:outline-none">☰</button>
+    </div>
+
+    <!-- Mobile Nav -->
+    <div id="mobileNav" class="md:hidden hidden flex flex-col bg-blue-600 px-4 pb-4 space-y-2">
+      <a href="index.html" class="hover:text-yellow-300">Home</a>
+      <a href="upload.html" class="hover:text-yellow-300">Upload Data</a>
+      <a href="dashboard.html" class="hover:text-yellow-300">Dashboard</a>
+      <a href="map.html" class="hover:text-yellow-300">Map</a>
+      <a href="about.html" class="hover:text-yellow-300">About</a>
+    </div>
+  </header>
+
+  <!-- ====== HERO SECTION ====== -->
+  <section class="max-w-6xl mx-auto px-4 py-16 grid md:grid-cols-2 gap-8 items-center">
+    <div class="fade-in-up">
+      <h1 class="text-3xl md:text-5xl font-bold text-blue-700 mb-4 leading-snug">
+        Automated <span class="text-indigo-600">Heavy Metal Pollution</span> Index (HMPI) Tool
+      </h1>
+      <p class="text-gray-700 mb-6 text-lg">
+        Compute <strong>HPI</strong>, <strong>MI</strong>, and contamination metrics from groundwater data —
+        fast, reliable, and fully automated. Upload CSVs and get categorized results with downloadable reports.
+      </p>
+
+      <div class="flex flex-wrap gap-3 mb-6">
+        <a href="upload.html" class="bg-blue-700 text-white px-6 py-3 rounded-lg font-semibold hover:bg-blue-800 transition transform hover:scale-105">
+          🚀 Upload Data & Compute
+        </a>
+        <a href="about.html" class="border border-blue-700 text-blue-700 px-6 py-3 rounded-lg font-semibold hover:bg-blue-700 hover:text-white transition transform hover:scale-105">
+          ℹ️ How it works
+        </a>
+      </div>
+
+      <ul class="list-disc list-inside space-y-1 text-gray-700">
+        <li>✅ Automated computation of standard indices</li>
+        <li>🌐 CSV upload & in-browser processing</li>
+        <li>🛰️ Geo-enabled mapping & visualization</li>
+        <li>⚙️ User-editable thresholds & standards</li>
+      </ul>
+    </div>
+
+    <div class="flex justify-center">
+      <img src="https://cdn-icons-png.flaticon.com/512/4325/4325238.png" alt="Illustration"
+           class="w-80 float-y drop-shadow-xl">
+    </div>
+  </section>
+
+  <!-- ====== FEATURES SECTION ====== -->
+  <section class="bg-white py-16 shadow-inner">
+    <div class="max-w-6xl mx-auto px-4 text-center">
+      <h2 class="text-3xl font-bold text-blue-700 mb-10">🌟 Key Features</h2>
+      <div class="grid md:grid-cols-3 gap-8">
+        <div class="bg-gradient-to-br from-blue-100 to-blue-200 rounded-xl p-6 shadow hover:shadow-xl transition fade-in-up">
+          <div class="text-4xl mb-3">📊</div>
+          <h3 class="text-lg font-semibold text-blue-800 mb-2">Instant Calculations</h3>
+          <p class="text-gray-600">Automatically compute HPI, MI and more from your data in seconds.</p>
+        </div>
+        <div class="bg-gradient-to-br from-green-100 to-green-200 rounded-xl p-6 shadow hover:shadow-xl transition fade-in-up">
+          <div class="text-4xl mb-3">🛰️</div>
+          <h3 class="text-lg font-semibold text-green-800 mb-2">Geo Mapping</h3>
+          <p class="text-gray-600">Visualize pollution levels on interactive maps for better insights.</p>
+        </div>
+        <div class="bg-gradient-to-br from-pink-100 to-pink-200 rounded-xl p-6 shadow hover:shadow-xl transition fade-in-up">
+          <div class="text-4xl mb-3">📥</div>
+          <h3 class="text-lg font-semibold text-pink-800 mb-2">Report Downloads</h3>
+          <p class="text-gray-600">Export detailed results in PDF/CSV for easy sharing and analysis.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== CTA SECTION ====== -->
+  <section class="max-w-4xl mx-auto px-4 py-16 text-center fade-in-up">
+    <h2 class="text-3xl font-bold text-indigo-700 mb-4">Start Analyzing Groundwater Data in Minutes</h2>
+    <p class="text-gray-600 mb-6">
+      Join researchers, scientists, and policymakers using HMPI Tool for fast contamination assessments.
+    </p>
+    <a href="upload.html" class="bg-indigo-600 text-white px-8 py-4 rounded-lg text-lg font-semibold hover:bg-indigo-700 transition transform hover:scale-105">
+      🔬 Try Now — It's Free
+    </a>
+  </section>
+
+  <!-- ====== FOOTER ====== -->
+  <footer class="bg-blue-700 text-white text-center py-4">
+    <p>© 2025 Ministry of Jal Shakti | HMPI Tool | Designed for CGWB</p>
+  </footer>
+
+  <!-- ✨ Floating CTA Button -->
+  <a href="upload.html" class="floating-btn bg-blue-700 text-white px-5 py-3 rounded-full shadow-lg hover:bg-blue-800 hover:scale-110 transition flex items-center gap-2">
+    ⬆ Upload Data
+  </a>
+
+  <!-- ====== JS ====== -->
+  <script>
+    const menuBtn = document.getElementById('menuBtn');
+    const mobileNav = document.getElementById('mobileNav');
+    menuBtn.addEventListener('click', () => mobileNav.classList.toggle('hidden'));
+
+    // Scroll animation trigger
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) entry.target.classList.add('fade-in-up');
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('section, .fade-in-up').forEach(el => observer.observe(el));
+  </script>
+</body>
+</html>
